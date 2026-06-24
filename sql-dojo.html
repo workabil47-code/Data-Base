@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUERY DOJO — Master SQL from Scratch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0D1117;
+  --panel:#141B26;
+  --panel-2:#0F141C;
+  --line:#22303F;
+  --amber:#FFB454;
+  --teal:#5FD3BC;
+  --red:#F2545B;
+  --text:#E6EDF3;
+  --muted:#8B98A5;
+  --mono:'IBM Plex Mono', monospace;
+  --sans:'Inter', sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{background:var(--bg); color:var(--text); font-family:var(--sans); height:100%;}
+body{display:flex; flex-direction:column; min-height:100vh;}
+::selection{background:var(--amber); color:#0D1117;}
+
+/* ===== HEADER ===== */
+header{
+  border-bottom:1px solid var(--line);
+  padding:18px 28px;
+  display:flex; align-items:center; justify-content:space-between;
+  background:linear-gradient(180deg, #11161F, #0D1117);
+  flex-wrap:wrap; gap:12px;
+}
+.brand{display:flex; align-items:center; gap:12px;}
+.brand-mark{
+  font-family:var(--mono); font-weight:700; font-size:13px; color:#0D1117;
+  background:var(--amber); padding:5px 8px; border-radius:4px; letter-spacing:0.5px;
+}
+.brand h1{font-family:var(--mono); font-size:18px; letter-spacing:0.5px; font-weight:600;}
+.brand h1 span{color:var(--muted); font-weight:400;}
+.progress-pill{
+  font-family:var(--mono); font-size:12px; color:var(--muted);
+  border:1px solid var(--line); padding:6px 12px; border-radius:20px;
+  display:flex; align-items:center; gap:8px;
+}
+.progress-pill b{color:var(--teal); font-weight:600;}
+.bar-track{width:90px; height:5px; background:#22303F; border-radius:3px; overflow:hidden;}
+.bar-fill{height:100%; background:linear-gradient(90deg,var(--amber),var(--teal)); width:0%; transition:width .4s;}
+
+/* ===== LAYOUT ===== */
+.app{display:flex; flex:1; min-height:0;}
+.sidebar{
+  width:300px; flex-shrink:0; border-right:1px solid var(--line);
+  background:var(--panel-2); overflow-y:auto; padding-bottom:40px;
+}
+.level-group{border-bottom:1px solid var(--line);}
+.level-head{
+  padding:14px 18px; display:flex; align-items:center; justify-content:space-between;
+  cursor:pointer; user-select:none;
+}
+.level-head:hover{background:#161D29;}
+.level-name{font-family:var(--mono); font-size:12px; letter-spacing:1.2px; text-transform:uppercase; font-weight:600;}
+.lv-beginner .level-name{color:var(--teal);}
+.lv-intermediate .level-name{color:var(--amber);}
+.lv-advanced .level-name{color:var(--red);}
+.level-count{font-family:var(--mono); font-size:11px; color:var(--muted);}
+.lesson-list{display:block;}
+.lesson-list.collapsed{display:none;}
+.lesson-item{
+  padding:10px 18px 10px 30px; font-size:13px; cursor:pointer; color:var(--muted);
+  display:flex; align-items:center; gap:10px; border-left:2px solid transparent;
+}
+.lesson-item:hover{background:#161D29; color:var(--text);}
+.lesson-item.active{background:#1A2433; color:var(--text); border-left:2px solid var(--amber);}
+.dot{width:7px; height:7px; border-radius:50%; background:#2A3947; flex-shrink:0;}
+.dot.done{background:var(--teal); box-shadow:0 0 6px var(--teal);}
+
+.main{flex:1; overflow-y:auto; padding:28px 32px 80px; min-width:0;}
+
+/* ===== SCHEMA PANEL ===== */
+.schema-toggle{
+  font-family:var(--mono); font-size:12px; color:var(--muted); cursor:pointer;
+  border:1px solid var(--line); display:inline-flex; gap:8px; align-items:center;
+  padding:6px 12px; border-radius:6px; margin-bottom:18px; background:var(--panel);
+}
+.schema-toggle:hover{border-color:var(--amber); color:var(--amber);}
+.schema-wrap{display:none; margin-bottom:24px;}
+.schema-wrap.open{display:block;}
+.schema-grid{display:flex; flex-wrap:wrap; gap:14px;}
+.table-card{
+  background:var(--panel); border:1px solid var(--line); border-radius:8px;
+  min-width:190px; overflow:hidden;
+}
+.table-card .t-head{
+  background:#1B2433; padding:8px 12px; font-family:var(--mono); font-size:12.5px;
+  font-weight:600; color:var(--amber); border-bottom:1px solid var(--line);
+}
+.table-card .t-row{
+  padding:5px 12px; font-family:var(--mono); font-size:11.5px; color:var(--muted);
+  display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid #1A222D;
+}
+.table-card .t-row span.col{color:var(--text);}
+.table-card .t-row.pk span.col{color:var(--teal);}
+.table-card .t-row.pk span.col::after{content:" 🔑"; font-size:9px;}
+
+/* ===== LESSON PANEL ===== */
+.eyebrow{font-family:var(--mono); font-size:11.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:6px;}
+.lesson-title{font-size:23px; font-weight:800; margin-bottom:10px; line-height:1.3;}
+.lesson-prompt{color:#C7D1DA; font-size:14.5px; line-height:1.65; margin-bottom:16px; max-width:760px;}
+.lesson-prompt code{background:#1B2433; padding:1px 6px; border-radius:4px; font-family:var(--mono); font-size:13px; color:var(--amber);}
+
+.editor-wrap{
+  background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:14px;
+}
+.editor-bar{
+  display:flex; align-items:center; justify-content:space-between; padding:8px 12px;
+  background:#10151D; border-bottom:1px solid var(--line);
+}
+.editor-bar .tag{font-family:var(--mono); font-size:11px; color:var(--muted);}
+.dots{display:flex; gap:6px; margin-right:10px;}
+.dots span{width:8px; height:8px; border-radius:50%; display:inline-block;}
+textarea#editor{
+  width:100%; min-height:120px; background:var(--panel); color:var(--text);
+  border:none; outline:none; font-family:var(--mono); font-size:14px; line-height:1.6;
+  padding:16px; resize:vertical;
+}
+.btn-row{display:flex; gap:10px; padding:10px 12px; border-top:1px solid var(--line); background:#10151D; flex-wrap:wrap;}
+button{
+  font-family:var(--mono); font-size:12.5px; font-weight:600; letter-spacing:0.3px;
+  border:none; border-radius:6px; padding:9px 16px; cursor:pointer; transition:transform .1s, opacity .15s;
+}
+button:active{transform:scale(.97);}
+.btn-run{background:var(--teal); color:#06231D;}
+.btn-run:hover{opacity:0.88;}
+.btn-check{background:var(--amber); color:#2A1A02;}
+.btn-check:hover{opacity:0.88;}
+.btn-hint{background:transparent; color:var(--muted); border:1px solid var(--line);}
+.btn-hint:hover{color:var(--text); border-color:var(--muted);}
+.btn-reset{background:transparent; color:var(--red); border:1px solid #3a2026;}
+.btn-reset:hover{background:#23131699;}
+.btn-nav{background:#1B2433; color:var(--text); border:1px solid var(--line);}
+.btn-nav:hover{border-color:var(--amber);}
+
+.hint-box{
+  display:none; background:#1B2433; border-left:3px solid var(--amber); padding:10px 14px;
+  font-size:13px; color:#D9C99A; border-radius:0 6px 6px 0; margin-bottom:14px; font-family:var(--mono);
+}
+.hint-box.show{display:block;}
+
+.feedback{
+  font-family:var(--mono); font-size:13px; padding:11px 14px; border-radius:8px; margin-bottom:14px; display:none;
+}
+.feedback.ok{display:block; background:#0E2A24; border:1px solid #1C5C4C; color:var(--teal);}
+.feedback.err{display:block; background:#2A1417; border:1px solid #5C2329; color:#FF9DA2;}
+.feedback.info{display:block; background:#1B2030; border:1px solid #2C3A52; color:#9FC1E8;}
+
+.results-wrap{background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+.results-head{padding:8px 14px; background:#10151D; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:11px; color:var(--muted); display:flex; justify-content:space-between;}
+.results-scroll{max-height:300px; overflow:auto;}
+table.result-table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12.5px;}
+table.result-table th{
+  background:#161D29; color:var(--amber); text-align:left; padding:8px 12px; position:sticky; top:0;
+  border-bottom:1px solid var(--line); white-space:nowrap;
+}
+table.result-table td{padding:7px 12px; border-bottom:1px solid #1A222D; color:#D6DEE6; white-space:nowrap;}
+table.result-table tr:hover td{background:#161D2A;}
+.empty-state{padding:30px; text-align:center; color:var(--muted); font-size:13px; font-family:var(--mono);}
+
+.nav-foot{display:flex; justify-content:space-between; margin-top:22px;}
+
+footer{
+  text-align:center; padding:16px; font-family:var(--mono); font-size:11px; color:#3F4C5A;
+  border-top:1px solid var(--line);
+}
+
+@media(max-width:880px){
+  .app{flex-direction:column;}
+  .sidebar{width:100%; max-height:260px; border-right:none; border-bottom:1px solid var(--line);}
+  .main{padding:20px 16px 60px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">SELECT *</div>
+    <h1>QUERY DOJO <span>// master SQL from scratch</span></h1>
+  </div>
+  <div class="progress-pill">
+    <span>Progress</span>
+    <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+    <b id="progressText">0 / 0</b>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="schema-toggle" id="schemaToggle">▸ View database schema (6 tables)</div>
+    <div class="schema-wrap" id="schemaWrap">
+      <div class="schema-grid" id="schemaGrid"></div>
+    </div>
+
+    <div class="eyebrow" id="lessonLevel">Beginner · Lesson 1</div>
+    <h2 class="lesson-title" id="lessonTitle">Loading…</h2>
+    <p class="lesson-prompt" id="lessonPrompt"></p>
+
+    <div class="editor-wrap">
+      <div class="editor-bar">
+        <div class="dots"><span style="background:#F2545B"></span><span style="background:#FFB454"></span><span style="background:#5FD3BC"></span></div>
+        <span class="tag" id="editorTag">query.sql</span>
+      </div>
+      <textarea id="editor" spellcheck="false" placeholder="SELECT * FROM employees;"></textarea>
+      <div class="btn-row">
+        <button class="btn-run" id="runBtn">▶ Run query</button>
+        <button class="btn-check" id="checkBtn">✓ Check answer</button>
+        <button class="btn-hint" id="hintBtn">💡 Hint</button>
+        <button class="btn-reset" id="resetBtn">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="hint-box" id="hintBox"></div>
+    <div class="feedback" id="feedback"></div>
+
+    <div class="results-wrap">
+      <div class="results-head"><span id="resultsLabel">RESULTS</span><span id="resultsMeta"></span></div>
+      <div class="results-scroll" id="resultsScroll">
+        <div class="empty-state">Run a query to see results here.</div>
+      </div>
+    </div>
+
+    <div class="nav-foot">
+      <button class="btn-nav" id="prevBtn">← Previous</button>
+      <button class="btn-nav" id="nextBtn">Next →</button>
+    </div>
+  </main>
+</div>
+
+<footer>QUERY DOJO — runs entirely in your browser via SQLite/WASM. Nothing leaves your machine.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script>
+/* ============================================================
+   SCHEMA + SEED DATA
+   ============================================================ */
+const SCHEMA_SQL = `
+CREATE TABLE departments (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  budget INTEGER NOT NULL
+);
+CREATE TABLE employees (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  department_id INTEGER,
+  salary INTEGER NOT NULL,
+  hire_date TEXT NOT NULL,
+  manager_id INTEGER
+);
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  city TEXT NOT NULL,
+  signup_date TEXT NOT NULL
+);
+CREATE TABLE products (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price REAL NOT NULL,
+  stock INTEGER NOT NULL
+);
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL,
+  employee_id INTEGER,
+  order_date TEXT NOT NULL,
+  status TEXT NOT NULL
+);
+CREATE TABLE order_items (
+  id INTEGER PRIMARY KEY,
+  order_id INTEGER NOT NULL,
+  product_id INTEGER NOT NULL,
+  quantity INTEGER NOT NULL
+);
+
+INSERT INTO departments VALUES
+ (1,'Engineering',500000),(2,'Sales',300000),(3,'Marketing',150000),(4,'Support',120000);
+
+INSERT INTO employees VALUES
+ (1,'Asha Rao',1,95000,'2019-03-12',NULL),
+ (2,'Vikram Shah',1,82000,'2020-06-01',1),
+ (3,'Priya Nair',1,78000,'2021-02-15',1),
+ (4,'Sandeep Joshi',2,71000,'2018-11-20',NULL),
+ (5,'Meera Iyer',2,69000,'2022-01-10',4),
+ (6,'Karan Mehta',3,64000,'2021-07-19',NULL),
+ (7,'Divya Pillai',4,58000,'2023-04-02',NULL),
+ (8,'Rohit Verma',2,73000,'2019-09-09',4),
+ (9,'Anjali Desai',1,88000,'2017-05-23',1),
+ (10,'Farhan Sheikh',3,60000,'2022-08-14',6);
+
+INSERT INTO customers VALUES
+ (1,'Lena Fischer','Pune','2021-01-05'),
+ (2,'Omar Haddad','Mumbai','2020-11-22'),
+ (3,'Wei Zhang','Delhi','2022-03-17'),
+ (4,'Sara Lopez','Pune','2019-08-30'),
+ (5,'Daniel Kim','Bangalore','2023-02-11'),
+ (6,'Nina Petrova','Mumbai','2021-09-09'),
+ (7,'Tom Becker','Delhi','2022-12-01');
+
+INSERT INTO products VALUES
+ (1,'Wireless Mouse','Electronics',799,150),
+ (2,'Mechanical Keyboard','Electronics',2999,80),
+ (3,'Standing Desk','Furniture',12999,20),
+ (4,'Office Chair','Furniture',8999,35),
+ (5,'Notebook Pack','Stationery',249,500),
+ (6,'Desk Lamp','Furniture',1499,60),
+ (7,'USB-C Hub','Electronics',1899,100),
+ (8,'Whiteboard','Stationery',1799,40);
+
+INSERT INTO orders VALUES
+ (1,1,5,'2023-01-10','completed'),
+ (2,2,4,'2023-01-15','completed'),
+ (3,3,5,'2023-02-02','completed'),
+ (4,1,8,'2023-02-20','cancelled'),
+ (5,4,4,'2023-03-05','completed'),
+ (6,5,5,'2023-03-18','completed'),
+ (7,6,8,'2023-04-01','pending'),
+ (8,2,4,'2023-04-22','completed'),
+ (9,7,5,'2023-05-09','completed'),
+ (10,3,8,'2023-05-30','completed'),
+ (11,1,4,'2023-06-14','completed'),
+ (12,5,5,'2023-07-02','pending');
+
+INSERT INTO order_items VALUES
+ (1,1,1,2),(2,1,5,3),
+ (3,2,3,1),(4,2,6,2),
+ (5,3,2,1),
+ (6,4,4,1),
+ (7,5,7,2),(8,5,5,4),
+ (9,6,1,1),(10,6,8,2),
+ (11,7,3,1),
+ (12,8,2,2),
+ (13,9,6,1),(14,9,7,1),
+ (15,10,4,1),
+ (16,11,1,3),
+ (17,12,2,1);
+`;
+
+const SCHEMA_DOCS = [
+  {name:'departments', cols:[['id','INT','pk'],['name','TEXT'],['budget','INT']]},
+  {name:'employees', cols:[['id','INT','pk'],['name','TEXT'],['department_id','INT'],['salary','INT'],['hire_date','TEXT'],['manager_id','INT']]},
+  {name:'customers', cols:[['id','INT','pk'],['name','TEXT'],['city','TEXT'],['signup_date','TEXT']]},
+  {name:'products', cols:[['id','INT','pk'],['name','TEXT'],['category','TEXT'],['price','REAL'],['stock','INT']]},
+  {name:'orders', cols:[['id','INT','pk'],['customer_id','INT'],['employee_id','INT'],['order_date','TEXT'],['status','TEXT']]},
+  {name:'order_items', cols:[['id','INT','pk'],['order_id','INT'],['product_id','INT'],['quantity','INT']]},
+];
+
+/* ============================================================
+   LESSON DATA  (solution = reference query used to grade)
+   orderMatters: false means rows compared as a set
+   ============================================================ */
+const LEVELS = [
+  {
+    key:'beginner', label:'Beginner',
+    lessons:[
+      {
+        title:'Select everything',
+        prompt:`Every query starts with <code>SELECT</code>. Write a query that returns <b>all columns and all rows</b> from the <code>employees</code> table.`,
+        hint:'SELECT * FROM employees;',
+        solution:'SELECT * FROM employees;',
+        orderMatters:false
+      },
+      {
+        title:'Pick specific columns',
+        prompt:`You rarely need every column. Select only the <code>name</code> and <code>salary</code> columns from <code>employees</code>.`,
+        hint:'SELECT name, salary FROM employees;',
+        solution:'SELECT name, salary FROM employees;',
+        orderMatters:false
+      },
+      {
+        title:'Filter with WHERE',
+        prompt:`Use <code>WHERE</code> to filter rows. Get the <code>name</code> and <code>salary</code> of employees whose <code>salary</code> is greater than <code>75000</code>.`,
+        hint:'SELECT name, salary FROM employees WHERE salary > 75000;',
+        solution:'SELECT name, salary FROM employees WHERE salary > 75000;',
+        orderMatters:false
+      },
+      {
+        title:'Sort results',
+        prompt:`Use <code>ORDER BY</code> to sort. List all employees' <code>name</code> and <code>hire_date</code>, ordered from the <b>earliest</b> hire date to the latest.`,
+        hint:'SELECT name, hire_date FROM employees ORDER BY hire_date ASC;',
+        solution:'SELECT name, hire_date FROM employees ORDER BY hire_date ASC;',
+        orderMatters:true
+      },
+      {
+        title:'Limit the rows',
+        prompt:`Use <code>LIMIT</code> to cap results. Get the <code>name</code> and <code>price</code> of the <b>3 most expensive</b> products.`,
+        hint:'ORDER BY price DESC then LIMIT 3.',
+        solution:'SELECT name, price FROM products ORDER BY price DESC LIMIT 3;',
+        orderMatters:true
+      },
+      {
+        title:'Unique values with DISTINCT',
+        prompt:`Use <code>DISTINCT</code> to remove duplicates. List every unique <code>city</code> that appears in the <code>customers</code> table.`,
+        hint:'SELECT DISTINCT city FROM customers;',
+        solution:'SELECT DISTINCT city FROM customers;',
+        orderMatters:false
+      },
+      {
+        title:'Pattern match with LIKE',
+        prompt:`Use <code>LIKE</code> for pattern matching. Find the <code>name</code> of every product in a category that contains the word <code>"Furniture"</code>.`,
+        hint:`WHERE category LIKE '%Furniture%'`,
+        solution:`SELECT name FROM products WHERE category LIKE '%Furniture%';`,
+        orderMatters:false
+      },
+      {
+        title:'Counting rows',
+        prompt:`Use the <code>COUNT()</code> aggregate function. How many orders have a <code>status</code> of <code>'completed'</code>? Return one column called <code>total</code>.`,
+        hint:`SELECT COUNT(*) AS total FROM orders WHERE status = 'completed';`,
+        solution:`SELECT COUNT(*) AS total FROM orders WHERE status = 'completed';`,
+        orderMatters:false
+      }
+    ]
+  },
+  {
+    key:'intermediate', label:'Intermediate',
+    lessons:[
+      {
+        title:'Inner join two tables',
+        prompt:`Use <code>JOIN</code> to combine tables. Return the employee <code>name</code> alongside their department's <code>name</code> (alias the department name as <code>department</code>).`,
+        hint:'JOIN departments d ON e.department_id = d.id',
+        solution:`SELECT e.name, d.name AS department FROM employees e JOIN departments d ON e.department_id = d.id;`,
+        orderMatters:false
+      },
+      {
+        title:'Group and aggregate',
+        prompt:`Use <code>GROUP BY</code> with an aggregate. For each <code>department_id</code>, return the total number of employees as <code>headcount</code>.`,
+        hint:'SELECT department_id, COUNT(*) AS headcount FROM employees GROUP BY department_id;',
+        solution:`SELECT department_id, COUNT(*) AS headcount FROM employees GROUP BY department_id;`,
+        orderMatters:false
+      },
+      {
+        title:'Filter groups with HAVING',
+        prompt:`<code>HAVING</code> filters after grouping. Return each <code>department_id</code> and its average salary as <code>avg_salary</code>, but only for departments where the average salary is above <code>70000</code>.`,
+        hint:'GROUP BY department_id HAVING AVG(salary) > 70000',
+        solution:`SELECT department_id, AVG(salary) AS avg_salary FROM employees GROUP BY department_id HAVING AVG(salary) > 70000;`,
+        orderMatters:false
+      },
+      {
+        title:'Aggregate across a join',
+        prompt:`Combine <code>JOIN</code> with <code>SUM</code>. For each product, return its <code>name</code> and the total <code>quantity</code> sold across all order_items, aliased as <code>total_sold</code>.`,
+        hint:'JOIN order_items oi ON p.id = oi.product_id, GROUP BY p.name',
+        solution:`SELECT p.name, SUM(oi.quantity) AS total_sold FROM products p JOIN order_items oi ON p.id = oi.product_id GROUP BY p.name;`,
+        orderMatters:false
+      },
+      {
+        title:'Subquery in WHERE',
+        prompt:`Use a subquery to filter. Return the <code>name</code> and <code>salary</code> of employees who earn more than the <b>company-wide average salary</b>.`,
+        hint:'WHERE salary > (SELECT AVG(salary) FROM employees)',
+        solution:`SELECT name, salary FROM employees WHERE salary > (SELECT AVG(salary) FROM employees);`,
+        orderMatters:false
+      },
+      {
+        title:'CASE expressions',
+        prompt:`Use <code>CASE</code> to bucket data. Return each product's <code>name</code> and a column called <code>price_tier</code> that is <code>'budget'</code> when price < 1000, <code>'mid'</code> when price is between 1000 and 5000, and <code>'premium'</code> otherwise.`,
+        hint:`CASE WHEN price < 1000 THEN 'budget' WHEN price <= 5000 THEN 'mid' ELSE 'premium' END`,
+        solution:`SELECT name, CASE WHEN price < 1000 THEN 'budget' WHEN price <= 5000 THEN 'mid' ELSE 'premium' END AS price_tier FROM products;`,
+        orderMatters:false
+      },
+      {
+        title:'LEFT JOIN to find gaps',
+        prompt:`A <code>LEFT JOIN</code> keeps unmatched rows too. Return the <code>name</code> of every customer along with the <code>COUNT</code> of their orders as <code>order_count</code> — include customers with zero orders.`,
+        hint:'LEFT JOIN orders o ON c.id = o.customer_id, GROUP BY c.name',
+        solution:`SELECT c.name, COUNT(o.id) AS order_count FROM customers c LEFT JOIN orders o ON c.id = o.customer_id GROUP BY c.name;`,
+        orderMatters:false
+      }
+    ]
+  },
+  {
+    key:'advanced', label:'Advanced',
+    lessons:[
+      {
+        title:'Self-join for hierarchy',
+        prompt:`Join a table to itself. Return each employee's <code>name</code> alongside their manager's name, aliased as <code>manager_name</code> (use a LEFT JOIN so employees without a manager still appear, with NULL).`,
+        hint:'employees e LEFT JOIN employees m ON e.manager_id = m.id',
+        solution:`SELECT e.name, m.name AS manager_name FROM employees e LEFT JOIN employees m ON e.manager_id = m.id;`,
+        orderMatters:false
+      },
+      {
+        title:'Correlated subquery',
+        prompt:`Write a correlated subquery. Return the <code>name</code> and <code>salary</code> of the highest-paid employee <b>within each department</b> (i.e. salary equals the max salary for that department).`,
+        hint:'WHERE salary = (SELECT MAX(salary) FROM employees e2 WHERE e2.department_id = e.department_id)',
+        solution:`SELECT name, salary FROM employees e WHERE salary = (SELECT MAX(salary) FROM employees e2 WHERE e2.department_id = e.department_id);`,
+        orderMatters:false
+      },
+      {
+        title:'Common Table Expression (CTE)',
+        prompt:`Use a <code>WITH</code> clause to build a CTE. Build a CTE called <code>order_totals</code> that computes total revenue per order (SUM of quantity × price via order_items joined to products), then select the <code>order_id</code> and <code>revenue</code> for orders with revenue greater than <code>3000</code>.`,
+        hint:'WITH order_totals AS (SELECT oi.order_id, SUM(oi.quantity*p.price) AS revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY oi.order_id) SELECT * FROM order_totals WHERE revenue > 3000;',
+        solution:`WITH order_totals AS (SELECT oi.order_id, SUM(oi.quantity*p.price) AS revenue FROM order_items oi JOIN products p ON oi.product_id = p.id GROUP BY oi.order_id) SELECT order_id, revenue FROM order_totals WHERE revenue > 3000;`,
+        orderMatters:false
+      },
+      {
+        title:'Window function: RANK',
+        prompt:`Use a window function. Return each employee's <code>name</code>, <code>department_id</code>, <code>salary</code>, and their salary <code>rank</code> within their department (highest salary = rank 1), using <code>RANK() OVER (...)</code>.`,
+        hint:'RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rank',
+        solution:`SELECT name, department_id, salary, RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rank FROM employees;`,
+        orderMatters:false
+      },
+      {
+        title:'Running total with window functions',
+        prompt:`Compute a running total. For all completed orders' order_items joined to products, return <code>order_id</code> and a running total of revenue ordered by <code>order_id</code>, aliased as <code>running_total</code>. (Hint: SUM(...) OVER (ORDER BY order_id) on a per-order revenue CTE.)`,
+        hint:'WITH rev AS (SELECT oi.order_id, SUM(oi.quantity*p.price) AS revenue FROM order_items oi JOIN products p ON oi.product_id=p.id GROUP BY oi.order_id) SELECT order_id, SUM(revenue) OVER (ORDER BY order_id) AS running_total FROM rev;',
+        solution:`WITH rev AS (SELECT oi.order_id, SUM(oi.quantity*p.price) AS revenue FROM order_items oi JOIN products p ON oi.product_id=p.id GROUP BY oi.order_id) SELECT order_id, SUM(revenue) OVER (ORDER BY order_id) AS running_total FROM rev;`,
+        orderMatters:true
+      },
+      {
+        title:'Set operations: EXCEPT',
+        prompt:`Use a set operation. Return the <code>id</code> of every customer who has <b>never</b> placed an order, using <code>EXCEPT</code> between all customer ids and the distinct customer_ids found in orders.`,
+        hint:'SELECT id FROM customers EXCEPT SELECT customer_id FROM orders;',
+        solution:`SELECT id FROM customers EXCEPT SELECT customer_id FROM orders;`,
+        orderMatters:false
+      },
+      {
+        title:'Multi-table analytical query',
+        prompt:`Bring it together. Return each department's <code>name</code> and the total revenue (quantity × price) generated by orders handled by employees in that department, aliased as <code>revenue</code>. Only include <code>'completed'</code> orders. Order by revenue descending.`,
+        hint:'Join departments → employees → orders → order_items → products, filter status, GROUP BY department name, ORDER BY revenue DESC.',
+        solution:`SELECT d.name, SUM(oi.quantity * p.price) AS revenue FROM departments d JOIN employees e ON e.department_id = d.id JOIN orders o ON o.employee_id = e.id JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.status = 'completed' GROUP BY d.name ORDER BY revenue DESC;`,
+        orderMatters:true
+      }
+    ]
+  }
+];
+
+/* ============================================================
+   STATE + DB SETUP
+   ============================================================ */
+let db;
+let current = {level:0, lesson:0};
+const STORAGE_KEY = 'queryDojoProgress_v1';
+let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+function lessonId(li, ci){ return LEVELS[li].key + '_' + ci; }
+function totalLessons(){ return LEVELS.reduce((s,l)=>s+l.lessons.length,0); }
+function doneCount(){ return Object.values(progress).filter(Boolean).length; }
+
+function saveProgress(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  renderProgress();
+}
+function renderProgress(){
+  const total = totalLessons(), done = doneCount();
+  document.getElementById('progressText').textContent = `${done} / ${total}`;
+  document.getElementById('barFill').style.width = (done/total*100)+'%';
+}
+
+async function initDb(){
+  const SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}` });
+  db = new SQL.Database();
+  db.run(SCHEMA_SQL);
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+function renderSidebar(){
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '';
+  LEVELS.forEach((lvl, li)=>{
+    const group = document.createElement('div');
+    group.className = `level-group lv-${lvl.key}`;
+    const doneInLevel = lvl.lessons.filter((_,ci)=>progress[lessonId(li,ci)]).length;
+    group.innerHTML = `
+      <div class="level-head" data-li="${li}">
+        <span class="level-name">${lvl.label}</span>
+        <span class="level-count">${doneInLevel}/${lvl.lessons.length}</span>
+      </div>
+      <div class="lesson-list ${li===current.level?'':'collapsed'}" data-list="${li}"></div>`;
+    sb.appendChild(group);
+    const list = group.querySelector('.lesson-list');
+    lvl.lessons.forEach((les, ci)=>{
+      const item = document.createElement('div');
+      const done = !!progress[lessonId(li,ci)];
+      item.className = 'lesson-item' + (li===current.level && ci===current.lesson ? ' active':'');
+      item.innerHTML = `<span class="dot ${done?'done':''}"></span>${ci+1}. ${les.title}`;
+      item.addEventListener('click', ()=> loadLesson(li, ci));
+      list.appendChild(item);
+    });
+  });
+  sb.querySelectorAll('.level-head').forEach(h=>{
+    h.addEventListener('click', ()=>{
+      const li = h.dataset.li;
+      sb.querySelector(`.lesson-list[data-list="${li}"]`).classList.toggle('collapsed');
+    });
+  });
+  renderProgress();
+}
+
+/* ============================================================
+   SCHEMA PANEL
+   ============================================================ */
+function renderSchema(){
+  const grid = document.getElementById('schemaGrid');
+  grid.innerHTML = '';
+  SCHEMA_DOCS.forEach(t=>{
+    const card = document.createElement('div');
+    card.className = 'table-card';
+    card.innerHTML = `<div class="t-head">${t.name}</div>` + t.cols.map(c=>
+      `<div class="t-row ${c[2]==='pk'?'pk':''}"><span class="col">${c[0]}</span><span>${c[1]}</span></div>`
+    ).join('');
+    grid.appendChild(card);
+  });
+}
+document.getElementById('schemaToggle').addEventListener('click', ()=>{
+  const wrap = document.getElementById('schemaWrap');
+  wrap.classList.toggle('open');
+  document.getElementById('schemaToggle').textContent =
+    (wrap.classList.contains('open') ? '▾' : '▸') + ' View database schema (6 tables)';
+});
+
+/* ============================================================
+   LESSON LOADING
+   ============================================================ */
+function loadLesson(li, ci){
+  current = {level:li, lesson:ci};
+  const lvl = LEVELS[li], les = lvl.lessons[ci];
+  document.getElementById('lessonLevel').textContent = `${lvl.label} · Lesson ${ci+1} of ${lvl.lessons.length}`;
+  document.getElementById('lessonTitle').textContent = les.title;
+  document.getElementById('lessonPrompt').innerHTML = les.prompt;
+  document.getElementById('editor').value = '';
+  document.getElementById('editorTag').textContent = `${lvl.key}_${ci+1}.sql`;
+  document.getElementById('hintBox').classList.remove('show');
+  document.getElementById('hintBox').textContent = '';
+  setFeedback(null);
+  clearResults();
+  renderSidebar();
+}
+
+function setFeedback(type, msg){
+  const el = document.getElementById('feedback');
+  el.className = 'feedback' + (type ? ' '+type : '');
+  el.textContent = msg || '';
+}
+
+function clearResults(){
+  document.getElementById('resultsScroll').innerHTML = '<div class="empty-state">Run a query to see results here.</div>';
+  document.getElementById('resultsMeta').textContent = '';
+}
+
+function renderResultTable(res){
+  const scroll = document.getElementById('resultsScroll');
+  if(!res || !res.length || !res[0].values.length){
+    scroll.innerHTML = '<div class="empty-state">Query ran successfully — 0 rows returned.</div>';
+    document.getElementById('resultsMeta').textContent = '0 rows';
+    return;
+  }
+  const {columns, values} = res[0];
+  let html = '<table class="result-table"><thead><tr>' + columns.map(c=>`<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+  values.forEach(row=>{
+    html += '<tr>' + row.map(v => `<td>${v===null?'<i style="color:#5A6675">NULL</i>':v}</td>`).join('') + '</tr>';
+  });
+  html += '</tbody></table>';
+  scroll.innerHTML = html;
+  document.getElementById('resultsMeta').textContent = `${values.length} row${values.length===1?'':'s'}`;
+}
+
+function runQuery(sql){
+  try{
+    const res = db.exec(sql);
+    return {ok:true, res};
+  }catch(e){
+    return {ok:false, error: e.message};
+  }
+}
+
+function resultToComparable(res, orderMatters){
+  if(!res || !res.length) return {cols:[], rows:[]};
+  const {columns, values} = res[0];
+  let rows = values.map(r => r.map(v => v===null ? 'NULL' : String(v)));
+  if(!orderMatters) rows = rows.map(r=>r.join('\u0001')).sort();
+  else rows = rows.map(r=>r.join('\u0001'));
+  return {cols: columns.map(c=>c.toLowerCase()), rows};
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+document.getElementById('runBtn').addEventListener('click', ()=>{
+  const sql = document.getElementById('editor').value.trim();
+  if(!sql){ setFeedback('err','Write a query first.'); return; }
+  const out = runQuery(sql);
+  if(!out.ok){
+    setFeedback('err', '✗ SQL error: ' + out.error);
+    clearResults();
+    return;
+  }
+  setFeedback('info', '▶ Query executed.');
+  renderResultTable(out.res);
+});
+
+document.getElementById('checkBtn').addEventListener('click', ()=>{
+  const sql = document.getElementById('editor').value.trim();
+  if(!sql){ setFeedback('err','Write a query first.'); return; }
+  const lvl = LEVELS[current.level], les = lvl.lessons[current.lesson];
+  const userOut = runQuery(sql);
+  if(!userOut.ok){
+    setFeedback('err', '✗ SQL error: ' + userOut.error);
+    clearResults();
+    return;
+  }
+  renderResultTable(userOut.res);
+  const refOut = runQuery(les.solution);
+  const a = resultToComparable(userOut.res, les.orderMatters);
+  const b = resultToComparable(refOut.res, les.orderMatters);
+  const sameRows = JSON.stringify(a.rows) === JSON.stringify(b.rows);
+  const sameLen = a.rows.length === b.rows.length;
+
+  if(sameRows && sameLen){
+    setFeedback('ok', '✓ Correct! That matches the expected result.');
+    progress[lessonId(current.level, current.lesson)] = true;
+    saveProgress();
+    renderSidebar();
+  } else {
+    let detail = '';
+    if(a.rows.length !== b.rows.length) detail = ` Expected ${b.rows.length} row(s), you got ${a.rows.length}.`;
+    setFeedback('err', "✗ Not quite — results don't match the expected output." + detail + ' Try the hint if stuck.');
+  }
+});
+
+document.getElementById('hintBtn').addEventListener('click', ()=>{
+  const lvl = LEVELS[current.level], les = lvl.lessons[current.lesson];
+  const box = document.getElementById('hintBox');
+  box.textContent = '💡 ' + les.hint;
+  box.classList.add('show');
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  document.getElementById('editor').value = '';
+  setFeedback(null);
+  clearResults();
+});
+
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  let {level, lesson} = current;
+  lesson--;
+  if(lesson < 0){ level--; if(level<0){level=0; lesson=0;} else lesson = LEVELS[level].lessons.length-1; }
+  loadLesson(level, lesson);
+});
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  let {level, lesson} = current;
+  lesson++;
+  if(lesson >= LEVELS[level].lessons.length){
+    if(level < LEVELS.length-1){ level++; lesson=0; } else lesson = LEVELS[level].lessons.length-1;
+  }
+  loadLesson(level, lesson);
+});
+
+document.addEventListener('keydown', (e)=>{
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    e.preventDefault();
+    document.getElementById('checkBtn').click();
+  }
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot(){
+  renderSchema();
+  setFeedback('info', 'Booting SQLite engine in your browser…');
+  await initDb();
+  renderSidebar();
+  loadLesson(0,0);
+  setFeedback(null);
+})();
+</script>
+</body>
+</html>
